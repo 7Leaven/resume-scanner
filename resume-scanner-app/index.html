@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Resume Scan — will a bot actually read this?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #14181F;
+    --bg-soft: #1B212B;
+    --paper: #F5F1E8;
+    --paper-line: #E2DCCB;
+    --ink: #2A2520;
+    --text-light: #E8E6E1;
+    --text-dim: #8B92A0;
+    --amber: #D98E04;
+    --teal: #4F8B82;
+    --rust: #C05A35;
+    --radius: 3px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text-light);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1100px;margin:0 auto;padding:48px 24px 80px;}
+  .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:var(--amber);margin-bottom:14px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(28px,4vw,44px);line-height:1.15;margin:0 0 12px;color:#fff;}
+  .sub{color:var(--text-dim);font-size:15px;line-height:1.6;max-width:560px;margin:0 0 40px;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start;}
+  @media (max-width:860px){.grid{grid-template-columns:1fr;}}
+  .paper{background:var(--paper);color:var(--ink);border-radius:var(--radius);padding:28px;position:relative;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,0.4), 0 12px 30px -10px rgba(0,0,0,0.5);}
+  .paper::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:repeating-linear-gradient(90deg, var(--ink) 0 8px, transparent 8px 16px);opacity:0.06;}
+  .field-label{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#6b6354;margin-bottom:8px;display:block;}
+  textarea{width:100%;background:#fff;border:1px solid var(--paper-line);border-radius:2px;padding:14px;font-family:'Inter',sans-serif;font-size:13.5px;line-height:1.55;color:var(--ink);resize:vertical;margin-bottom:20px;}
+  textarea:focus{outline:2px solid var(--amber);outline-offset:1px;}
+  textarea#resumeInput{min-height:260px;}
+  textarea#roleInput{min-height:80px;}
+  .scan-btn{width:100%;background:var(--ink);color:var(--paper);border:none;border-radius:2px;padding:14px 20px;font-family:'IBM Plex Mono',monospace;font-size:13px;letter-spacing:0.04em;text-transform:uppercase;cursor:pointer;transition:background 0.15s ease;}
+  .scan-btn:hover{background:#000;}
+  .scan-btn:disabled{opacity:0.5;cursor:default;}
+  .validation{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--rust);margin:-12px 0 16px;display:none;}
+  .scanline{position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg, transparent, var(--amber), transparent);box-shadow:0 0 18px 2px rgba(217,142,4,0.7);top:0;display:none;}
+  .scanning .scanline{display:block;animation:sweep 1.8s linear infinite;}
+  .scanning .paper{filter:saturate(0.85);}
+  @keyframes sweep{0%{top:0;}100%{top:100%;}}
+  .readout{background:var(--bg-soft);border:1px solid #262D38;border-radius:var(--radius);padding:28px;font-family:'IBM Plex Mono',monospace;min-height:420px;}
+  .readout-empty{color:var(--text-dim);font-size:13.5px;line-height:1.7;padding-top:8px;}
+  .readout-empty .arrow{color:var(--amber);}
+  .score-row{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;}
+  .score-num{font-size:48px;font-weight:600;line-height:1;}
+  .score-max{color:var(--text-dim);font-size:18px;}
+  .score-label{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--text-dim);margin-bottom:24px;}
+  .section-title{font-size:11px;letter-spacing:0.1em;text-transform:uppercase;color:var(--amber);margin:26px 0 10px;border-bottom:1px solid #262D38;padding-bottom:6px;}
+  .section-title:first-of-type{margin-top:0;}
+  .summary-text{font-family:'Inter',sans-serif;font-size:13.5px;line-height:1.6;color:var(--text-light);}
+  ul.readout-list{margin:0;padding:0;list-style:none;}
+  ul.readout-list li{font-family:'Inter',sans-serif;font-size:13px;line-height:1.55;color:var(--text-light);padding:6px 0 6px 20px;position:relative;}
+  ul.readout-list.strengths li::before{content:"✓";color:var(--teal);position:absolute;left:0;}
+  ul.readout-list.gaps li::before{content:"!";color:var(--rust);position:absolute;left:2px;font-weight:600;}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{background:#202836;border:1px solid #313B4B;color:var(--amber);font-size:11.5px;padding:5px 10px;border-radius:20px;}
+  .rewrite{margin-bottom:16px;padding-bottom:14px;}
+  .rewrite .orig{font-family:'Inter',sans-serif;font-size:12.5px;color:#6e7686;text-decoration:line-through;margin-bottom:5px;}
+  .rewrite .improved{font-family:'Inter',sans-serif;font-size:13px;color:var(--text-light);background:rgba(217,142,4,0.08);border-left:2px solid var(--amber);padding:6px 10px;}
+  .error-box{font-family:'Inter',sans-serif;font-size:13px;color:var(--rust);line-height:1.6;}
+  .footnote{margin-top:36px;font-size:12px;color:var(--text-dim);line-height:1.6;max-width:640px;}
+  .upsell{margin-top:28px;padding:18px;background:rgba(217,142,4,0.07);border:1px solid #3a2f17;border-radius:4px;}
+  .upsell p{font-family:'Inter',sans-serif;font-size:13px;color:var(--text-light);margin:0 0 10px;line-height:1.5;}
+  .upsell a{display:inline-block;background:var(--amber);color:#1a1300;font-family:'IBM Plex Mono',monospace;font-size:12px;text-decoration:none;padding:8px 14px;border-radius:2px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">Resume Scan</div>
+  <h1>Will a bot actually read this?</h1>
+  <p class="sub">Paste your resume and (optionally) a target role. This reads it the way an ATS filter and a tired recruiter both would — then tells you exactly what to fix.</p>
+
+  <div class="grid" id="mainGrid">
+    <div class="paper">
+      <div class="scanline"></div>
+      <label class="field-label">Your resume (paste as plain text)</label>
+      <textarea id="resumeInput" placeholder="Paste your full resume text here..."></textarea>
+      <div class="validation" id="validationMsg">Paste your resume text before scanning — there's nothing to read yet.</div>
+
+      <label class="field-label">Target role or job description (optional)</label>
+      <textarea id="roleInput" placeholder="e.g. Frontend Developer, or paste a job description to match keywords against..."></textarea>
+
+      <button class="scan-btn" id="scanBtn" onclick="scanResume()">Scan resume</button>
+    </div>
+
+    <div class="readout" id="readoutPanel">
+      <div class="readout-empty" id="emptyState">
+        <span class="arrow">→</span> Nothing scanned yet.<br><br>
+        Paste your resume on the left and hit <strong style="color:#E8E6E1">Scan resume</strong>. You'll get an ATS-readability score, what's working, what's missing, and rewritten versions of your weakest bullet points.
+      </div>
+      <div id="resultsState" style="display:none;"></div>
+    </div>
+  </div>
+
+  <p class="footnote">This gives you a directional read, not a guarantee — no tool can promise an ATS pass or a callback. Use it to catch obvious gaps before a human ever sees the resume.</p>
+</div>
+
+<script>
+async function scanResume(){
+  const resumeText = document.getElementById('resumeInput').value.trim();
+  const roleText = document.getElementById('roleInput').value.trim();
+  const validation = document.getElementById('validationMsg');
+  const btn = document.getElementById('scanBtn');
+  const grid = document.getElementById('mainGrid');
+  const emptyState = document.getElementById('emptyState');
+  const resultsState = document.getElementById('resultsState');
+
+  if(!resumeText){
+    validation.style.display = 'block';
+    return;
+  }
+  validation.style.display = 'none';
+
+  btn.disabled = true;
+  btn.textContent = 'Scanning...';
+  grid.classList.add('scanning');
+  emptyState.style.display = 'none';
+  resultsState.style.display = 'none';
+
+  try{
+    const response = await fetch('/api/scan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ resumeText, roleText })
+    });
+    const parsed = await response.json();
+    if(!response.ok || parsed.error){
+      throw new Error(parsed.error || 'Scan failed');
+    }
+    renderResults(parsed);
+  }catch(err){
+    renderError();
+  }finally{
+    btn.disabled = false;
+    btn.textContent = 'Scan resume';
+    grid.classList.remove('scanning');
+  }
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderResults(data){
+  const resultsState = document.getElementById('resultsState');
+  const scoreColor = data.ats_score >= 75 ? 'var(--teal)' : (data.ats_score >= 50 ? 'var(--amber)' : 'var(--rust)');
+
+  let html = '';
+  html += `<div class="score-row"><span class="score-num" style="color:${scoreColor}">${data.ats_score}</span><span class="score-max">/ 100</span></div>`;
+  html += `<div class="score-label">ATS readability</div>`;
+  html += `<div class="summary-text">${escapeHtml(data.summary || '')}</div>`;
+
+  if(data.strengths && data.strengths.length){
+    html += `<div class="section-title">What's working</div><ul class="readout-list strengths">`;
+    data.strengths.forEach(s => html += `<li>${escapeHtml(s)}</li>`);
+    html += `</ul>`;
+  }
+
+  if(data.gaps && data.gaps.length){
+    html += `<div class="section-title">What's missing</div><ul class="readout-list gaps">`;
+    data.gaps.forEach(g => html += `<li>${escapeHtml(g)}</li>`);
+    html += `</ul>`;
+  }
+
+  if(data.keyword_suggestions && data.keyword_suggestions.length){
+    html += `<div class="section-title">Keywords to add</div><div class="chips">`;
+    data.keyword_suggestions.forEach(k => html += `<span class="chip">${escapeHtml(k)}</span>`);
+    html += `</div>`;
+  }
+
+  if(data.rewritten_bullets && data.rewritten_bullets.length){
+    html += `<div class="section-title">Rewrite suggestions</div>`;
+    data.rewritten_bullets.forEach(rw => {
+      html += `<div class="rewrite"><div class="orig">${escapeHtml(rw.original)}</div><div class="improved">${escapeHtml(rw.improved)}</div></div>`;
+    });
+  }
+
+  html += `<div class="upsell"><p>Want a human to actually review this with you — tone, structure, the stuff a bot can't judge?</p><a href="#" id="upsellLink">Book a review — replace this link</a></div>`;
+
+  resultsState.innerHTML = html;
+  resultsState.style.display = 'block';
+}
+
+function renderError(){
+  const resultsState = document.getElementById('resultsState');
+  resultsState.innerHTML = `<div class="error-box">Scan failed — the response didn't come back in the expected format. This usually clears up on a retry. Hit "Scan resume" again.</div>`;
+  resultsState.style.display = 'block';
+}
+</script>
+</body>
+</html>

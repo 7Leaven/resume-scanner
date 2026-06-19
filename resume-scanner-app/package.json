@@ -1,0 +1,6 @@
+{
+  "name": "resume-scanner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI-powered ATS resume scanner — built for the build-in-public job search project."
+}
